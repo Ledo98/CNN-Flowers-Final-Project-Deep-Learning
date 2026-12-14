@@ -13,6 +13,8 @@ Model files (saved by notebook §6 — keep them NEXT TO app.py, or in ./models/
     flowers_mobilenetv2_finetuned.keras   → Model 2  (best, ~91.8% test accuracy)
     flowers_cnn_from_scratch.keras        → Model 1b (scratch + regularization)
 """
+import tempfile
+import urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +35,14 @@ MODEL_FILES = {
     "Model 1b — CNN from scratch (+ reg.)": "flowers_cnn_from_scratch.keras",
 }
 
+# Models bigger than GitHub's 25 MB web-upload limit can live in a GitHub
+# Release instead. Paste the release-asset URL below and the app downloads
+# the file on first run (README §2 → "If GitHub refuses a file over 25 MB").
+RELEASE_URLS = {
+    # "flowers_cnn_from_scratch.keras":
+    #     "https://github.com/Ledo98/CNN-Flowers-Final-Project-Deep-Learning/releases/download/v1/flowers_cnn_from_scratch.keras",
+}
+
 st.title("🌸 Flower Photos Classifier")
 st.caption(
     "Deep Learning course project — a CNN trained from scratch vs a fine-tuned "
@@ -40,15 +50,7 @@ st.caption(
     "predicts one of 5 flower classes with softmax probabilities."
 )
 
-# ------------------------------------------------------------- sidebar
-st.sidebar.header("⚙️ Settings")
-model_name = st.sidebar.radio("Model", list(MODEL_FILES.keys()))
-top_k = st.sidebar.slider("Show top-k probabilities", 1, 5, 3)
-st.sidebar.markdown(
-    "---\n**Classes**  \n" + "  \n".join(f"🌺 {c}" for c in CLASS_NAMES)
-)
-
-
+# ------------------------------------------------- find / fetch the models
 @st.cache_resource(show_spinner="Loading the model…")
 def load_model(path):
     return keras.models.load_model(path)
@@ -64,16 +66,72 @@ def resolve_model_file(fname):
     return None
 
 
-model_path = resolve_model_file(MODEL_FILES[model_name])
-if model_path is None:
+def _download_dir():
+    """A writable folder for downloaded release files (repo dir or /tmp)."""
+    models_dir = Path(__file__).parent / "models"
+    try:
+        models_dir.mkdir(exist_ok=True)
+        probe = models_dir / ".write_test"
+        probe.touch()
+        probe.unlink()
+        return models_dir
+    except (PermissionError, OSError):
+        fallback = Path(tempfile.gettempdir()) / "flowers_models"
+        fallback.mkdir(exist_ok=True)
+        return fallback
+
+
+def ensure_model_file(fname):
+    """Return a local path for the model file — download it from the GitHub
+    Release listed in RELEASE_URLS when it is not inside the repo."""
+    local = resolve_model_file(fname)
+    if local is not None:
+        return local
+    url = RELEASE_URLS.get(fname)
+    if url is None:
+        return None
+    target = _download_dir() / fname
+    if not target.exists():
+        try:
+            with st.spinner(f"Downloading `{fname}` from the GitHub Release "
+                            "(first run only)…"):
+                urllib.request.urlretrieve(url, target)
+        except Exception as e:  # noqa: BLE001
+            st.error(
+                f"Could not download `{fname}` from:\n{url}\n\n({e})\n\n"
+                "Create the Release (README §2) or remove this entry from "
+                "RELEASE_URLS in app.py, then restart the app."
+            )
+            return None
+    return target
+
+
+# Only models that actually exist (in the repo or in a Release) appear in the
+# sidebar — so the app deploys cleanly even with just Model 2.
+available = {name: ensure_model_file(fname)
+             for name, fname in MODEL_FILES.items()}
+available = {name: p for name, p in available.items() if p is not None}
+
+if not available:
     st.warning(
-        f"**Model file not found:** `{MODEL_FILES[model_name]}`\n\n"
-        "Run the notebook **§6** in Colab (it saves both models), then keep the "
-        "`.keras` files next to `app.py` (or in `./models/`) and restart this app."
+        "**No `.keras` model files found.**\n\n"
+        "1. Upload `flowers_mobilenetv2_finetuned.keras` to the GitHub repo "
+        "(it is < 25 MB), **or**\n"
+        "2. attach the big scratch model to a GitHub Release and paste its "
+        "URL into `RELEASE_URLS` in `app.py` (README §2).\n\n"
+        "Then restart this app."
     )
     st.stop()
 
-model = load_model(str(model_path))
+# ------------------------------------------------------------- sidebar
+st.sidebar.header("⚙️ Settings")
+model_name = st.sidebar.radio("Model", list(available.keys()))
+top_k = st.sidebar.slider("Show top-k probabilities", 1, 5, 3)
+st.sidebar.markdown(
+    "---\n**Classes**  \n" + "  \n".join(f"🌺 {c}" for c in CLASS_NAMES)
+)
+
+model = load_model(str(available[model_name]))
 
 
 def predict(pil_img):
