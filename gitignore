@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Secrets / local files
+.env
+.streamlit/secrets.toml
+
+# Do NOT ignore *.keras — the Streamlit app and Streamlit Cloud
+# need the trained model files inside the repository.

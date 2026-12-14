@@ -1,0 +1,7 @@
+# Deep Learning course project — training runs in Google Colab (GPU)
+# This file is for the Streamlit demo app (local run or Streamlit Cloud).
+tensorflow-cpu>=2.15   # CPU is enough for inference; remove "-cpu" for local GPU training
+streamlit>=1.36
+numpy
+pandas
+pillow
