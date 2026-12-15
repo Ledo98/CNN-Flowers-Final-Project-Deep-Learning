@@ -122,11 +122,11 @@ free token from dashboard.ngrok.com.)
 | Lecture slide | Where in the project |
 |---|---|
 | 7 steps: load → build → compile → train → evaluate → predict | notebook 2–6 |
-| *Implementing Data Augmentation* | §2.4 (identical code) |
+| *Implementing Data Augmentation* | 2.4 (identical code) |
 | *Implementing Dropout* | 3.5 — `Dropout(0.5)` |
-| *Implementing Batch Normalization* | §3.5 — BN before activation |
+| *Implementing Batch Normalization* | 3.5 — BN before activation |
 | *Handling Overfitting (aug/dropout/L1L2/early stopping)* | 3.4–3.5 |
 | *Learning Rate Scheduling* | 3.5 — `ReduceLROnPlateau` |
 | *Visualizing CNN Layers* | 3.3b — feature maps |
-| *Transfer Learning* | §4 — MobileNetV2 2-phase fine-tuning |
+| *Transfer Learning* | 4 — MobileNetV2 2-phase fine-tuning |
 | Confusion matrix lecture | 5.1 — CM + precision/recall/F1 report |
